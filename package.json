@@ -1,0 +1,35 @@
+{
+  "name": "fivem-logs-mcp",
+  "version": "1.0.0",
+  "description": "Read-only MCP server that lets AI assistants search FiveM server logs, with secrets redacted",
+  "type": "module",
+  "bin": {
+    "fivem-logs-mcp": "bin/fivem-logs-mcp.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "fivem",
+    "logs",
+    "txadmin"
+  ],
+  "author": "hatingnights",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0"
+  }
+}
