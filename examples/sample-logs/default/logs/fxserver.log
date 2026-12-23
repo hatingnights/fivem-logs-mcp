@@ -1,0 +1,44 @@
+[    c-scripting-core] Creating script environments for monitor
+[           resources] Scanning resources.
+[           resources] Found 14 resources.
+[           resources] Started resource mapmanager
+[           resources] Started resource chat
+[ citizen-server-impl] Sync mode: OneSync
+[ citizen-server-impl] Authenticating server license key cfxk_EXAMPLE_NOT_A_REAL_KEY
+[    c-scripting-core] set steam_webApiKey "EXAMPLE_NOT_A_REAL_KEY"
+[      script:oxmysql] Connecting to mysql://fxuser:CHANGE_ME@localhost/fxdb
+[      script:oxmysql] ^2Database server connection established!^7
+[           resources] Started resource oxmysql
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Use the PIN below to register ┃
+┃             0000              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+[    script:rage_logs] Support contact: admin@example.com
+[           resources] Started resource rage_logs
+[         script:core] Player connecting: PlayerOne license:0000000000000000000000000000000000000000 ip:203.0.113.7
+[           resources] Started resource rage_shop
+[      script:rage_hud] ^3Warning: the export getPlayer is deprecated, use GetPlayer^7
+[           resources] Started resource rage_hud
+[   script:rage_garage] ^1SCRIPT ERROR: @rage_garage/server/main.lua:7: attempt to index a nil value (global 'Config')^7
+[   script:rage_garage] ^3> main chunk (@rage_garage/server/main.lua:7)^7
+[    c-scripting-core] Failed to load script @rage_garage/server/main.lua.
+[           resources] Couldn't start resource rage_garage.
+[         script:core] Player connecting: PlayerTwo steam:110000100000000 discord:000000000000000000 from 2001:db8::42
+[         script:chat] PlayerOne: is the shop open?
+[    script:rage_shop] ^1SCRIPT ERROR: @rage_shop/server/main.lua:42: attempt to index a nil value (local 'item')^7
+[    script:rage_shop] ^3> handler (@rage_shop/server/main.lua:42)^7
+[    script:rage_shop] ^3> fn (@rage_shop/server/events.lua:9)^7
+[ citizen-server-impl] server thread hitch warning: timer interval of 178 milliseconds
+[    script:rage_logs] ^3Warning: webhook returned 429, retrying https://discord.com/api/webhooks/000000000000000000/EXAMPLE-NOT-A-REAL-TOKEN^7
+[         script:chat] PlayerTwo: the shop does nothing when I buy water
+[    script:rage_shop] ^1SCRIPT ERROR: @rage_shop/server/main.lua:42: attempt to index a nil value (local 'item')^7
+[    script:rage_shop] ^3> handler (@rage_shop/server/main.lua:42)^7
+[    script:rage_shop] ^3> fn (@rage_shop/server/events.lua:9)^7
+[    script:rage_logs] Request failed: POST https://api.example.com/v1/events Authorization: Bearer EXAMPLE-NOT-A-REAL-TOKEN
+[ citizen-server-impl] server thread hitch warning: timer interval of 201 milliseconds
+[    script:rage_shop] Payment request failed, api_key=EXAMPLE-NOT-A-REAL-API-KEY
+[    script:rage_shop] ^1SCRIPT ERROR: @rage_shop/server/main.lua:42: attempt to index a nil value (local 'item')^7
+[    script:rage_shop] ^3> handler (@rage_shop/server/main.lua:42)^7
+[    script:rage_shop] ^3> fn (@rage_shop/server/events.lua:9)^7
+[ citizen-server-impl] server thread hitch warning: timer interval of 164 milliseconds
+[         script:core] Player dropped: PlayerTwo (Exiting)
