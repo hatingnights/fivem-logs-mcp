@@ -94,6 +94,13 @@ test('search returns context and tail filters by resource', async () => {
   assert.equal((await call('tail_log', { lines: 2 })).lines.length, 2);
 });
 
+test('search honours resource like tail and summary do', async () => {
+  const found = await call('search_log', { query: 'server', resource: 'SHOP', context: 0 });
+  assert.equal(found.total, 4);
+  assert.ok(found.matches.every((match) => match.lines[0].includes('shop')));
+  assert.equal((await call('search_log', { query: 'server', resource: 'nothing' })).total, 0);
+});
+
 test('secrets cannot be probed through search', async () => {
   assert.equal((await call('search_log', { query: '203.0.113.7' })).total, 0);
 });

@@ -3,14 +3,20 @@ import { createReadStream } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
+import { Readable } from 'node:stream';
 import { redact } from './redact.js';
 
 const MAX_LINE = 600;
 const ANSI = /\x1b\[[0-9;]*[A-Za-z]|\^[0-9]/g;
+// NULs (UTF-16 read as UTF-8) and stray byte-order marks would hide secrets from the patterns.
+const NOISE = /[\0\uFEFF]/g;
+// Numbers to ignore when grouping. Digits inside a name (car1, map-2) stay.
+const NUMBER = /(?<!\w|[a-z_]-)\d+(?=(?:ms|s|kb|mb)?(?!\w|-[a-z_]))/gi;
 const ERROR = /script error|\berror\b|\bfailed\b|couldn't|could not|exception|stack traceback/i;
 const WARNING = /\bwarning\b|deprecated/i;
 
-const isLog = (entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.log');
+const hasLogName = (name) => name.toLowerCase().endsWith('.log');
+const isLog = (entry) => entry.isFile() && hasLogName(entry.name);
 
 async function logsIn(dir) {
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
@@ -25,7 +31,10 @@ export async function findLogs(target) {
   const root = resolve(target);
   const info = await stat(root).catch(() => null);
   if (!info) throw new Error(`Log location not found: ${target}`);
-  if (info.isFile()) return [{ name: basename(root), path: root }];
+  if (info.isFile()) {
+    if (!hasLogName(root)) throw new Error(`Not a log file: ${target} (only files ending in .log are read)`);
+    return [{ name: basename(root), path: root }];
+  }
 
   const direct = await logsIn(root);
   if (direct.length) return direct;
@@ -67,17 +76,39 @@ export async function pickLog(target, name) {
 }
 
 export function parseLine(raw) {
-  const clean = redact(raw.replace(ANSI, '').trimEnd());
+  const clean = redact(raw.replace(NOISE, '').replace(ANSI, '').trimEnd());
   const text = clean.length > MAX_LINE ? `${clean.slice(0, MAX_LINE)}…` : clean;
-  const match = /^\[\s*([^\]]+?)\s*\]\s?(.*)$/.exec(text);
-  const channel = match?.[1] ?? null;
+  const match = /^\[([^\]]+)\]\s?(.*)$/.exec(text);
+  const channel = match?.[1].trim() ?? null;
   const message = match ? match[2] : text;
   const resource = channel?.startsWith('script:') ? channel.slice(7) : (/@([\w-]+)\//.exec(message)?.[1] ?? null);
   return { text, channel, message, resource };
 }
 
+/** Text of a log: UTF-16 if it starts with that byte-order mark, else UTF-8. The mark is dropped. */
+async function* decode(path) {
+  let decoder;
+  let bigEndian = false;
+  let odd = Buffer.alloc(0); // half a UTF-16BE unit left over from the last chunk
+  for await (let chunk of createReadStream(path)) {
+    if (!decoder) {
+      bigEndian = chunk[0] === 0xfe && chunk[1] === 0xff;
+      const utf16 = bigEndian || (chunk[0] === 0xff && chunk[1] === 0xfe);
+      decoder = new TextDecoder(utf16 ? 'utf-16le' : 'utf-8');
+    }
+    if (bigEndian) {
+      const bytes = Buffer.concat([odd, chunk]);
+      const even = bytes.length - (bytes.length % 2);
+      odd = bytes.subarray(even);
+      chunk = bytes.subarray(0, even).swap16();
+    }
+    yield decoder.decode(chunk, { stream: true });
+  }
+  if (decoder) yield decoder.decode();
+}
+
 export async function* readLog(path) {
-  const stream = createReadStream(path, 'utf8');
+  const stream = Readable.from(decode(path));
   let number = 0;
   try {
     for await (const raw of createInterface({ input: stream, crlfDelay: Infinity })) {
@@ -103,7 +134,7 @@ export async function tail(path, { lines = 50, contains, resource } = {}) {
   return { lines: kept };
 }
 
-export async function search(path, { query, context = 1, limit = 20 }) {
+export async function search(path, { query, resource, context = 1, limit = 20 }) {
   const before = [];
   const matches = [];
   let open = [];
@@ -112,7 +143,7 @@ export async function search(path, { query, context = 1, limit = 20 }) {
     for (const match of open) match.lines.push(numbered(line));
     open = open.filter((match) => match.lines.length < match.size);
 
-    if (includes(line.text, query)) {
+    if (includes(line.text, query) && fromResource(line, resource)) {
       total++;
       if (matches.length < limit) {
         const match = { line: line.number, lines: [...before, numbered(line)], size: before.length + 1 + context };
@@ -150,7 +181,7 @@ export async function summarize(path, { severity = 'error', resource, limit = 20
     if (!level || (severity === 'error' && level !== 'error')) continue;
     if (!fromResource(line, resource)) continue;
 
-    const key = `${level}|${line.channel}|${line.message.replace(/\d+/g, 'N')}`;
+    const key = `${level}|${line.channel}|${line.message.replace(NUMBER, 'N')}`;
     let group = groups.get(key);
     stackOpen = !group; // only the first occurrence records its stack
     if (!group) {

@@ -49,6 +49,7 @@ export function createServer(location) {
     'Case-insensitive text search with surrounding lines.',
     z.object({
       file,
+      resource,
       query: z.string().min(1).max(200),
       context: z.number().int().min(0).max(5).optional().describe('Lines before and after. Default: 1'),
       limit: z.number().int().min(1).max(50).optional().describe('Default: 20'),
